@@ -67,21 +67,21 @@
       const outcome = valid
         ? `При e = ${e} каждая из шести клеток переходит в себя. Шифртекст можно прочитать как исходное сообщение.`
         : `При e = ${e} сообщения 1 и 5 дают 1, а 2 и 4 дают 4. Получаются четыре разных результата. Для 1 и 4 обратный ход неоднозначен.`;
-      return `<h3 class="verdict-title">Почему на доске 2 × 3 нельзя скрыть сообщение?</h3>
+      const summary = `<h3 class="verdict-title">Почему на доске 2 × 3 нельзя скрыть сообщение?</h3>
         <p>Остатки 0 и 1 сохраняются при любой положительной степени. По модулю 2 это все остатки. По модулю 3 есть ещё 2, то есть −1. Нечётная степень сохраняет −1, а чётная переводит его в 1.</p>
         <p><strong>${outcome}</strong></p>
         <p>Единственная обратимая перестановка, которую здесь даёт возведение в степень, оставляет все числа на месте.</p>`;
+      return { summary, notes: "" };
     }
     const gcd = RSA.gcd(e, L);
     const reason = valid
       ? "Обе таблицы переставляют координаты. У каждой клетки есть единственный обратный ход."
       : "Разные клетки дают один и тот же шифртекст. Вернуть каждое сообщение одной обратной степенью невозможно.";
     const title = valid ? "Степень даёт обратимый ход. Шифрование возможно" : "Координаты сливаются. Шифрование невозможно";
-    const parts = [
-      `<h3 class="verdict-title">${title}</h3>`,
-      `<p>${reason}</p>`,
-      `<p>Общий период ${periodFormula}. Для обратимости нужен НОД(e, L) = 1. Здесь НОД(${e}, ${L}) = ${gcd}.</p>`
-    ];
+    const summary = `<h3 class="verdict-title">${title}</h3>
+      <p>${reason}</p>
+      <p>Общий период ${periodFormula}. Для обратимости нужен НОД(e, L) = 1. Здесь НОД(${e}, ${L}) = ${gcd}.</p>`;
+    const parts = [];
     if (valid) {
       parts.push(`<p>Обратная степень <strong>d = ${d}</strong>. Произведение ${e} × ${d} даёт остаток 1 при делении на ${L}.</p>`);
     }
@@ -93,7 +93,7 @@
     } else if (valid && e * e % L === 1) {
       parts.push(`<p><strong>Открытая степень возвращает все сообщения.</strong> Число ${e}<sup>2</sup> даёт остаток 1 при делении на ${L}. Достаточно применить e второй раз.</p>`);
     }
-    return parts.join("");
+    return { summary, notes: parts.join("") };
   }
 
   globalThis.renderPowers = function renderPowers({ p, q, e, m, analysis, periodFormula, mode, phase, back }) {
@@ -115,8 +115,12 @@
     detail.dataset.valid = String(analysis.valid);
     detail.hidden = !lab;
     if (lab) {
-      const html = verdict(e, analysis, periodFormula);
-      if (detail.innerHTML !== html) detail.innerHTML = html;
+      const { summary, notes } = verdict(e, analysis, periodFormula);
+      const intro = document.getElementById("degree-summary");
+      const extra = document.getElementById("degree-notes");
+      if (intro.innerHTML !== summary) intro.innerHTML = summary;
+      if (extra.innerHTML !== notes) extra.innerHTML = notes;
+      document.getElementById("gcd-explanation").hidden = analysis.n === 6;
     }
   };
 })();

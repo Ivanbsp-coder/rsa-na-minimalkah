@@ -126,9 +126,9 @@
     byId('cycles').checked = showCycles;
     byId('cycles-info').hidden = !colorCycles;
     if (colorCycles) {
-      byId('cycles-info').innerHTML = '<span class="cycle-key fixed">Неподвижные · '+cycleCounts.fixed+
-        '</span><span class="cycle-key pair">Возврат за два хода · '+cycleCounts.pair+
-        '</span><span class="cycle-key long">Более длинные циклы · '+cycleCounts.long+'</span>';
+      byId('fixed-count').textContent = cycleCounts.fixed;
+      byId('pair-count').textContent = cycleCounts.pair;
+      byId('long-count').textContent = cycleCounts.long;
     }
   }
 

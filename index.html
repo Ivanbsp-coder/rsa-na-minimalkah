@@ -57,7 +57,20 @@
       </div>
     </div>
   </section>
-  <section id="degree-verdict" aria-live="polite" hidden></section>
+  <section id="degree-verdict" aria-live="polite" hidden>
+    <div id="degree-summary"></div>
+    <details id="gcd-explanation" class="math-help">
+      <summary>А почему?</summary>
+      <p>При шифровании и расшифровке показатели перемножаются, ведь (<i>m</i><sup>e</sup>)<sup>d</sup> = <i>m</i><sup>e × d</sup>. Чтобы каждое сообщение вернулось в свою клетку, итоговая степень должна действовать как степень 1. Прибавление общего периода <i>L</i> к показателю сохраняет обе координаты, поэтому ищем <i>d</i>, для которого <strong>e × d = 1 + k × L</strong> при целом <i>k</i>.</p>
+      <p>В равенстве <i>e × d − k × L = 1</i> любой общий делитель <i>e</i> и <i>L</i> делит оба произведения слева, а значит, и их разность. У единицы только один положительный делитель. Если НОД(e, L) = 1, расширенный алгоритм Евклида даёт решение этого уравнения и тем самым обратную степень <i>d</i>.</p>
+      <p><strong>Сравним две степени на доске 5 × 11.</strong> Здесь <i>n = 55</i> и <i>L = 20</i>.</p>
+      <ul>
+        <li><strong>e = 3.</strong> Подходит <i>d = 7</i>, ведь 3 × 7 = 21 = 1 + 20. Двойка переходит в 2<sup>3</sup> = 8, а 8<sup>7</sup> при делении на 55 снова даёт остаток 2.</li>
+        <li><strong>e = 5.</strong> Произведение 5 × <i>d</i> всегда кратно 5, а числа 1, 21, 41, … дают остаток 1 при делении на 5. Обратной степени нет. Сообщения 1 и 36 сливаются в одной клетке, ведь 1<sup>5</sup> и 36<sup>5</sup> дают один и тот же остаток 1 по модулю 55.</li>
+      </ul>
+    </details>
+    <div id="degree-notes"></div>
+  </section>
   <div class="workspace">
     <section class="board-side" aria-labelledby="board-title">
       <div class="section-head"><h2 class="table-title" id="board-title"><span class="table-number">Таблица 1.</span> Доска остатков</h2><span class="math-chip" id="params">n = 5 × 11 = 55</span></div>
@@ -65,8 +78,23 @@
       <div class="board-scroll"><table id="board" aria-label="Доска остатков"></table></div>
       <div id="legend" class="legend"></div>
       <div id="cycles-panel" hidden>
-        <label class="cycle-toggle"><input type="checkbox" id="cycles"> Показать циклы шифрования</label>
-        <div id="cycles-info" hidden></div>
+        <label class="cycle-toggle"><input type="checkbox" id="cycles" aria-controls="cycles-info"> Показать циклы шифрования</label>
+        <div id="cycles-info" hidden>
+          <span class="cycle-key fixed">Неподвижные · <span id="fixed-count"></span></span>
+          <span class="cycle-key pair">Возврат после двух шифрований · <span id="pair-count"></span></span>
+          <span class="cycle-key long">Возврат после трёх и более шифрований · <span id="long-count"></span></span>
+          <details id="cycle-explanation" class="math-help">
+            <summary>Что это значит?</summary>
+            <p>Каждая стрелка — ещё одно шифрование той же открытой степенью <i>e</i>. Длина цикла показывает, сколько стрелок нужно пройти до первого возвращения в исходную клетку. Числа в легенде показывают, сколько клеток входит в каждую группу.</p>
+            <p>На доске <strong>5 × 11</strong> при <strong>e = 3</strong> каждый раз возводим число в куб и берём остаток от деления на 55.</p>
+            <ul>
+              <li><strong>1 → 1.</strong> Единица остаётся на месте.</li>
+              <li><strong>12 → 23 → 12.</strong> Клетки меняются местами. Второе шифрование возвращает число 12.</li>
+              <li><strong>2 → 8 → 17 → 18 → 2.</strong> Двойка впервые возвращается после четвёртого шифрования.</li>
+            </ul>
+            <p>В примере с двойкой кнопка «Расшифровать» применяет обратную степень <i>d = 7</i> и возвращает 8 в 2 за один ход. Кнопка «Применить e ещё раз» продолжает цикл и переводит 8 в 17.</p>
+          </details>
+        </div>
       </div>
     </section>
     <aside class="power-side" aria-label="Таблицы степеней">
