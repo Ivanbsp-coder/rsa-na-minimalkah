@@ -96,11 +96,9 @@
     return { summary, notes: parts.join("") };
   }
 
-  globalThis.renderPowers = function renderPowers({ p, q, e, m, analysis, periodFormula, mode, phase, back }) {
+  globalThis.renderPowers = function renderPowers({ p, q, e, start, degree, analysis, periodFormula, mode, phase, back }) {
     const lab = mode === "lab";
     const decrypt = Boolean(back && analysis.valid);
-    const degree = decrypt ? analysis.d : e;
-    const start = decrypt ? RSA.powMod(m, e, analysis.n) : m;
     const axes = [
       { id: "power-row", number: 2, title: "Переход строки", plural: "строки", modulus: p, mapping: analysis.rows, active: phase >= 1 },
       { id: "power-col", number: 3, title: "Переход столбца", plural: "столбцы", modulus: q, mapping: analysis.cols, active: phase >= 2 }

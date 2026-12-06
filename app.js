@@ -3,7 +3,7 @@
   const byId = id => document.getElementById(id);
   const state = {
     p: 5, q: 11, e: 3, m: 2, mode: 'guide', stage: 'ready',
-    phase: 0, back: false, other: null, showCycles: false, second: false
+    phase: 0, back: false, other: null, showCycles: false, publicTrail: []
   };
   let analysis, cells;
   let timers = [];
@@ -11,7 +11,7 @@
   function resetMove() {
     timers.forEach(clearTimeout);
     timers = [];
-    Object.assign(state, {stage:'ready', phase:0, back:false, other:null, second:false});
+    Object.assign(state, {stage:'ready', phase:0, back:false, other:null, publicTrail:[]});
     byId('inverse').open = false;
   }
 
@@ -66,11 +66,15 @@
   }
 
   function move() {
-    const {p, q, e, m, back} = state;
-    const cipher = RSA.powMod(m, e, analysis.n);
-    const from = back ? cipher : m;
-    const to = back ? m : cipher;
-    return {from, to, row:from%p, col:from%q, nextRow:to%p, nextCol:to%q, degree:back ? analysis.d : e};
+    const {p, q, e, m, back, publicTrail} = state;
+    const walking = publicTrail.length >= 2;
+    let from = m;
+    if (back) from = RSA.powMod(m, e, analysis.n);
+    if (walking) from = publicTrail.at(-2);
+    const degree = back ? analysis.d : e;
+    const to = walking ? publicTrail.at(-1) : RSA.powMod(from, degree, analysis.n);
+    const closed = walking && to === publicTrail[0];
+    return {from, to, degree, walking, closed, row:from%p, col:from%q, nextRow:to%p, nextCol:to%q};
   }
 
   function renderBoard(path) {
@@ -80,6 +84,8 @@
     const cycleName = {fixed:'неподвижная клетка', pair:'цикл из двух клеток', long:'цикл длиннее двух'};
     const cycleCounts = {fixed:0, pair:0, long:0};
     const colorCycles = lab && analysis.valid && showCycles;
+    const earlierCells = new Set(state.publicTrail.slice(0, -2));
+    earlierCells.delete(path.to);
     const colHeads = Array.from({length:q}, (_,b) =>
       '<th scope="col" class="'+(phase >= 2 && b === path.nextCol ? 'axis' : '')+'">'+b+'</th>');
     const rows = cells.map((line,a) => {
@@ -101,16 +107,28 @@
           description += ', '+cycleName[kind];
         }
         if (rowActive || (phase >= 2 && b === path.nextCol)) classes.push('axis');
-        if (x === path.from) classes.push('start');
+        if (earlierCells.has(x)) {
+          classes.push('visited');
+          description += ', пройденная клетка';
+        }
+        if (x === path.from) {
+          classes.push('start');
+          if (path.closed) {
+            classes.push('recovered');
+            description += ', подтверждённое исходное сообщение';
+          }
+        }
         if (x === other) classes.push('witness');
         if (phase === 3 && x === path.to) {
           classes.push('finish');
+          if (path.walking) description += ', результат хода';
           if (x === path.from || x === other) classes.push('both');
         }
         const content = lab
           ? '<button type="button" aria-label="'+description+'" tabindex="'+(x === m ? 0 : -1)+'">'+label+'</button>'
           : x;
-        return '<td data-value="'+x+'" class="'+classes.join(' ')+'">'+content+'</td>';
+        const cellLabel = !lab && path.walking ? ' aria-label="'+description+'"' : '';
+        return '<td data-value="'+x+'" class="'+classes.join(' ')+'"'+cellLabel+'>'+content+'</td>';
       });
       return '<tr>'+rowHead+data.join('')+'</tr>';
     });
@@ -118,9 +136,12 @@
       '</tr></thead><tbody>'+rows.join('')+'</tbody>';
     board.style.setProperty('--cols', q+1);
     board.setAttribute('aria-label','Доска остатков '+p+' на '+q);
-    const legend = ['<span class="origin">'+(state.back ? 'Шифртекст ' : 'Сообщение ')+path.from+'</span>'];
+    let origin = state.back ? 'Шифртекст ' : 'Сообщение ';
+    if (path.walking) origin = path.closed ? 'Исходное сообщение ' : 'Начало хода ';
+    const legend = ['<span class="'+(path.closed ? 'recovered' : 'origin')+'">'+origin+path.from+'</span>'];
     if (other !== null) legend.push('<span class="other">Второе сообщение '+other+'</span>');
     if (phase === 3) legend.push('<span class="target">'+(state.back ? 'Вернулось ' : 'Результат ')+path.to+'</span>');
+    if (earlierCells.size) legend.push('<span class="visited">Пройденные клетки</span>');
     byId('legend').innerHTML = legend.join('');
     byId('cycles-panel').hidden = !lab || !analysis.valid;
     byId('cycles').checked = showCycles;
@@ -134,6 +155,12 @@
 
   function statusText(path) {
     const {m, e, p, q, phase, stage, back, other} = state;
+    if (path.closed) {
+      return 'Цикл замкнулся. Последняя стрелка '+path.from+' → '+path.to+' подтверждает исходное сообщение — '+path.from+'.';
+    }
+    if (path.walking) {
+      return 'Шаг '+(state.publicTrail.length-1)+'. Открытая степень '+e+' переводит '+path.from+' в '+path.to+'.';
+    }
     if (stage === 'ready') {
       if (!analysis.valid) return 'Посмотрите, какие два сообщения попадают в одну клетку при e = '+e+'.';
       return 'У числа '+m+' адрес ('+path.row+', '+path.col+'). '+
@@ -172,28 +199,24 @@
       byId('board-note').textContent = 'В каждой клетке слева сообщение, справа — результат возведения в степень '+e+' по модулю 6.';
     }
     renderBoard(path);
-    renderPowers({...state, analysis, periodFormula});
+    renderPowers({...state, analysis, periodFormula, start:path.from, degree:path.degree});
     let route = 'Открытая степень e = '+e;
     if (state.phase === 1) route = 'Строка '+path.row+' → '+path.nextRow;
     if (state.phase === 2) route = 'Столбец '+path.col+' → '+path.nextCol;
     if (done) route = (other === null ? path.from : path.from+' и '+other)+' → '+path.to;
+    if (path.walking) route = state.publicTrail.join(' → ');
     byId('route').textContent = route;
     byId('status').textContent = statusText(path);
     let action = analysis.valid ? 'Зашифровать' : 'Показать слияние';
     if (busy) action = 'Следим за ходом…';
-    if (stage === 'encrypted') action = 'Расшифровать';
+    if (stage === 'encrypted') action = path.walking ? 'Расшифровать '+state.publicTrail[0] : 'Расшифровать';
     if (stage === 'returned') action = lab ? 'Зашифровать ещё раз' : 'Открыть машинерию остатков';
     if (stage === 'merged') action = 'Повторить слияние';
     byId('action').textContent = action;
     byId('action').disabled = busy;
     byId('replay').hidden = stage !== 'encrypted';
-    byId('try-public').hidden = !lab || stage !== 'encrypted';
-    byId('public-result').hidden = !state.second;
-    if (state.second) {
-      const second = RSA.powMod(path.to, e, analysis.n);
-      const comment = second === state.m ? 'Открытая степень вернула исходное сообщение.' : 'Исходное сообщение пока не вернулось.';
-      byId('public-result').textContent = 'Ещё один открытый ход: '+state.m+' → '+path.to+' → '+second+'. '+comment;
-    }
+    byId('try-public').hidden = stage !== 'encrypted';
+    byId('try-public').disabled = path.closed;
     byId('inverse').hidden = !analysis.valid || !done;
     if (!byId('inverse').hidden) {
       const {d, L} = analysis;
@@ -235,6 +258,7 @@
       timers = [];
       state.phase = 3;
       state.stage = analysis.valid ? (back ? 'returned' : 'encrypted') : 'merged';
+      if (state.stage === 'encrypted') state.publicTrail = [RSA.powMod(state.m, state.e, analysis.n)];
       render();
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -279,7 +303,12 @@
     }
   });
   byId('replay').addEventListener('click', () => run(false));
-  byId('try-public').addEventListener('click', () => {state.second = true; render();});
+  byId('try-public').addEventListener('click', () => {
+    if (state.stage !== 'encrypted' || move().closed) return;
+    const current = state.publicTrail.at(-1);
+    state.publicTrail.push(RSA.powMod(current, state.e, analysis.n));
+    render();
+  });
   byId('cycles').addEventListener('change', event => { state.showCycles = event.target.checked; render(); });
   for (const id of ['p','q','e','message']) byId(id).addEventListener('change', () => changeControl(id));
 

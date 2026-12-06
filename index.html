@@ -6,10 +6,10 @@
   <meta name="description" content="Интерактивная статья о RSA. Проследите за одним сообщением на доске остатков и проверьте, какие степени позволяют его вернуть.">
   <meta name="theme-color" content="#f8f7f0">
   <title>RSA на минималках — доска остатков</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=cycle-walk">
   <script src="rsa.js" defer></script>
-  <script src="powers.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="powers.js?v=cycle-walk" defer></script>
+  <script src="app.js?v=cycle-walk" defer></script>
 </head>
 <body>
 <header class="mast">
@@ -77,6 +77,14 @@
       <p class="note" id="board-note">В каждой клетке одно число. Строка — остаток при делении на 5, столбец — при делении на 11.</p>
       <div class="board-scroll"><table id="board" aria-label="Доска остатков"></table></div>
       <div id="legend" class="legend"></div>
+      <section class="action-bar" aria-label="Ход на доске">
+        <div class="readout"><div id="route" class="route"></div><p id="status" role="status" aria-live="polite" aria-atomic="true">У двойки адрес (2, 2). Возведём обе координаты в куб.</p></div>
+        <div class="buttons">
+          <button type="button" class="primary" id="action">Зашифровать</button>
+          <button type="button" class="text-btn" id="try-public" hidden>Применить e ещё раз</button>
+          <button type="button" class="text-btn" id="replay" hidden>Повторить ход</button>
+        </div>
+      </section>
       <div id="cycles-panel" hidden>
         <label class="cycle-toggle"><input type="checkbox" id="cycles" aria-controls="cycles-info"> Показать циклы шифрования</label>
         <div id="cycles-info" hidden>
@@ -92,7 +100,7 @@
               <li><strong>12 → 23 → 12.</strong> Клетки меняются местами. Второе шифрование возвращает число 12.</li>
               <li><strong>2 → 8 → 17 → 18 → 2.</strong> Двойка впервые возвращается после четвёртого шифрования.</li>
             </ul>
-            <p>В примере с двойкой кнопка «Расшифровать» применяет обратную степень <i>d = 7</i> и возвращает 8 в 2 за один ход. Кнопка «Применить e ещё раз» продолжает цикл и переводит 8 в 17.</p>
+            <p>В примере с двойкой кнопка «Расшифровать» применяет обратную степень <i>d = 7</i> и возвращает 8 в 2 за один ход. Чтобы пройти цикл открытой степенью, нажимайте «Применить e ещё раз». Каждый клик добавляет одну стрелку на маршруте под доской.</p>
             <p><strong>А если мы знаем только шифртекст 8?</strong> Зашифруем восьмёрку открытым ключом, а затем будем так же шифровать каждый результат. Получим <strong>8 → 17 → 18 → 2 → 8</strong>.</p>
             <p>На третьем шаге появляется 2, а на четвёртом снова получается 8. Последняя стрелка <strong>2 → 8</strong> подтверждает, что исходным сообщением была двойка. При обратимом шифровании только одна клетка переходит в 8.</p>
             <p>Длину цикла заранее знать не нужно. Как только повторился шифртекст, ответ — в предыдущей клетке. Здесь для проверки хватило четырёх шифрований открытым ключом. Для очень длинного цикла такой обход может занять слишком много времени.</p>
@@ -105,11 +113,6 @@
       <div id="power-col" class="power-panel"></div>
     </aside>
   </div>
-  <section class="action-bar" aria-label="Ход на доске">
-    <div class="readout"><div id="route" class="route"></div><p id="status" role="status" aria-live="polite" aria-atomic="true">У двойки адрес (2, 2). Возведём обе координаты в куб.</p></div>
-    <div class="buttons"><button type="button" class="primary" id="action">Зашифровать</button><button type="button" class="text-btn" id="try-public" hidden>Применить e ещё раз</button><button type="button" class="text-btn" id="replay" hidden>Повторить ход</button></div>
-  </section>
-  <p id="public-result" role="status" hidden></p>
   <details id="inverse" hidden><summary id="why"></summary><div id="why-text"></div></details>
   <section class="explanation" id="explanation" aria-labelledby="how-title">
     <h2 id="how-title">Как читать три таблицы</h2>
