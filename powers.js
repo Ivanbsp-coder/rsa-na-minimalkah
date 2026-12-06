@@ -113,6 +113,7 @@
     }
     const detail = document.getElementById("degree-verdict");
     detail.dataset.valid = String(analysis.valid);
+    detail.classList.toggle("degenerate", analysis.n === 6);
     detail.hidden = !lab;
     if (lab) {
       const { summary, notes } = verdict(e, analysis, periodFormula);
