@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивная статья о RSA. Проследите за одним сообщением на доске остатков и проверьте, какие степени позволяют его вернуть.">
+  <meta name="theme-color" content="#f8f7f0">
+  <title>RSA на минималках — доска остатков</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="rsa.js" defer></script>
+  <script src="powers.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap nav">
+    <span class="brand">RSA на минималках</span>
+    <nav aria-label="Навигация"><a href="#explanation">Как это работает</a><a href="rsa-tables.pdf" class="pdf-link">Таблицы в PDF <span aria-hidden="true">↗</span></a></nav>
+  </div>
+</header>
+<main class="wrap" id="top">
+  <aside class="rsa-idea" aria-labelledby="idea-title">
+    <h3 id="idea-title">Суть RSA</h3>
+    <p>При подходящей степени <i>e</i> шифрование RSA задаёт <strong>перестановку всех остатков по модулю <i>n</i></strong>. В каждую клетку доски попадает ровно одно число, причём некоторые числа остаются на месте.</p>
+  </aside>
+  <section class="intro" aria-labelledby="heading">
+    <h1 id="heading">Куда переедет двойка?</h1>
+    <div class="intro-actions">
+      <p id="lead">Открытая степень шифрует число, секретная возвращает его обратно. Проследите за двойкой на доске остатков.</p>
+      <button type="button" id="open-lab" aria-controls="lab-controls" hidden>Задать свои числа</button>
+    </div>
+  </section>
+  <noscript><p>Для интерактивной доски включите JavaScript. <a href="rsa-tables.pdf">Открыть три таблицы с объяснениями в PDF</a>.</p></noscript>
+  <section id="lab-controls" class="lab-controls" aria-label="Параметры эксперимента" hidden>
+    <div class="fields">
+      <label for="p">Простое <i>p</i><select id="p"></select></label>
+      <label for="q">Простое <i>q</i><select id="q"></select></label>
+      <label for="e">Степень <i>e</i><select id="e" aria-describedby="choice-hint">
+        <optgroup id="reversible-degrees" label="Обратимый ход"></optgroup>
+        <optgroup id="merging-degrees" label="Слияние клеток"></optgroup>
+      </select></label>
+      <label for="message">Сообщение <i>m</i><select id="message" aria-describedby="choice-hint"></select></label>
+    </div>
+    <p class="note" id="choice-hint"></p>
+    <div class="suggestions">
+      <button type="button" id="six-preset">Вырожденный случай 2 × 3</button>
+      <div class="degree-examples" id="suggestions">
+        <span>Сравните степени на этой доске</span>
+        <button type="button" data-degree="3">e = 3</button>
+        <button type="button" data-degree="5">e = 5</button>
+        <button type="button" data-degree="11">e = 11</button>
+      </div>
+      <div class="degree-examples" id="six-degrees" hidden>
+        <span>Сравните два случая</span>
+        <button type="button" data-degree="5">Нечётная степень · e = 5</button>
+        <button type="button" data-degree="2">Чётная степень · e = 2</button>
+      </div>
+    </div>
+  </section>
+  <section id="degree-verdict" aria-live="polite" hidden></section>
+  <div class="workspace">
+    <section class="board-side" aria-labelledby="board-title">
+      <div class="section-head"><h2 class="table-title" id="board-title"><span class="table-number">Таблица 1.</span> Доска остатков</h2><span class="math-chip" id="params">n = 5 × 11 = 55</span></div>
+      <p class="note" id="board-note">В каждой клетке одно число. Строка — остаток при делении на 5, столбец — при делении на 11.</p>
+      <div class="board-scroll"><table id="board" aria-label="Доска остатков"></table></div>
+      <div id="legend" class="legend"></div>
+      <div id="cycles-panel" hidden>
+        <label class="cycle-toggle"><input type="checkbox" id="cycles"> Показать циклы шифрования</label>
+        <div id="cycles-info" hidden></div>
+      </div>
+    </section>
+    <aside class="power-side" aria-label="Таблицы степеней">
+      <div id="power-row" class="power-panel"></div>
+      <div id="power-col" class="power-panel"></div>
+    </aside>
+  </div>
+  <section class="action-bar" aria-label="Ход на доске">
+    <div class="readout"><div id="route" class="route"></div><p id="status" role="status" aria-live="polite" aria-atomic="true">У двойки адрес (2, 2). Возведём обе координаты в куб.</p></div>
+    <div class="buttons"><button type="button" class="primary" id="action">Зашифровать</button><button type="button" class="text-btn" id="try-public" hidden>Применить e ещё раз</button><button type="button" class="text-btn" id="replay" hidden>Повторить ход</button></div>
+  </section>
+  <p id="public-result" role="status" hidden></p>
+  <details id="inverse" hidden><summary id="why"></summary><div id="why-text"></div></details>
+  <section class="explanation" id="explanation" aria-labelledby="how-title">
+    <h2 id="how-title">Как читать три таблицы</h2>
+    <div class="reading">
+      <section><h3>Адрес сообщения</h3><p>Два разных простых числа <i>p</i> и <i>q</i> задают доску из <i>n = p × q</i> клеток. Каждое число от 0 до <i>n − 1</i> имеет свой адрес — пару остатков от деления на <i>p</i> и <i>q</i>.</p><p id="coprime-count" hidden></p></section>
+      <section><h3>Выбор степени</h3><p>В двух таблицах возводим координаты в одну степень <i>e</i>. Если каждый остаток встречается в результате ровно один раз по обеим осям, из любой клетки можно вернуться. При совпадении двух результатов исходная координата становится неоднозначной.</p></section>
+      <section><h3>Обратный ход</h3><p>Открытый ключ — пара <i>(n, e)</i>. Шифртекст — остаток от деления <i>m<sup>e</sup></i> на <i>n</i>. Секретная степень <i>d</i> переводит его обратно в <i>m</i>. Примеры на маленьких числах легко перебрать вручную.</p></section>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer"><span>RSA на минималках</span><a href="rsa-tables.pdf">Исходные три таблицы · PDF ↗</a></footer>
+</body>
+</html>
